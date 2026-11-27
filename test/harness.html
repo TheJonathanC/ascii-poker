@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>ascii poker harness</title>
+<body style="font-family: sans-serif; background:#ddd; height: 2000px">
+<h1>some host page</h1>
+<p>The panel should float above this page. Press Alt+X (simulated) via the button.</p>
+<button id="toggle">toggle panel</button>
+<script>
+// minimal chrome.* stub backed by localStorage
+(function () {
+  const listeners = [], msgListeners = [];
+  const read = () => JSON.parse(localStorage.getItem('stub') || '{}');
+  window.chrome = {
+    runtime: { id: 'stub', onMessage: { addListener: (f) => msgListeners.push(f) } },
+    storage: {
+      local: {
+        get: async (keys) => { const d = read(), o = {}; keys.forEach((k) => { if (k in d) o[k] = d[k]; }); return o; },
+        set: async (obj) => {
+          const d = read(), changes = {};
+          for (const k in obj) { changes[k] = { oldValue: d[k], newValue: JSON.parse(JSON.stringify(obj[k])) }; d[k] = obj[k]; }
+          localStorage.setItem('stub', JSON.stringify(d));
+          listeners.forEach((f) => f(changes, 'local'));
+        },
+      },
+      onChanged: { addListener: (f) => listeners.push(f) },
+    },
+  };
+  document.getElementById('toggle').onclick = () => msgListeners.forEach((f) => f({ action: 'TOGGLE_SIDEBAR' }));
+})();
+</script>
+<script src="../engine.js"></script>
+<script src="../content.js"></script>
+</body>
